@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EntityKind, GraphView } from '@/types/demo'
 
 const NODE_COLORS: Record<EntityKind, string> = {
@@ -11,8 +11,9 @@ const NODE_COLORS: Record<EntityKind, string> = {
 
 type Point = { x: number; y: number }
 
-function layoutGraph(graph: GraphView, width: number, height: number) {
-  const padding = width > 600 ? 64 : 34
+function layoutGraph(graph: GraphView, width: number, height: number, large: boolean) {
+  const spacious = width > 600
+  const padding = large ? spacious ? 72 : 44 : 38
   const points = new Map<string, Point>()
   const finiteNodes = graph.nodes.filter((node) => Number.isFinite(node.x) && Number.isFinite(node.y))
   const minWorldX = Math.min(...finiteNodes.map((node) => node.x), 0)
@@ -32,7 +33,7 @@ function layoutGraph(graph: GraphView, width: number, height: number) {
   const links = graph.edges
     .map((edge) => ({ a: points.get(edge.source), b: points.get(edge.target) }))
     .filter((link): link is { a: Point; b: Point } => Boolean(link.a && link.b))
-  const desiredDistance = graph.nodes.length > 16 ? 48 : 64
+  const desiredDistance = large ? spacious ? 86 : 78 : graph.nodes.length > 16 ? 52 : 64
 
   for (let iteration = 0; iteration < 100; iteration++) {
     const forces = new Map<string, Point>()
@@ -69,10 +70,10 @@ function layoutGraph(graph: GraphView, width: number, height: number) {
       const target = graph.nodes.find((node) => points.get(node.id) === b)!
       const forceA = forces.get(source.id)!
       const forceB = forces.get(target.id)!
-      forceA.x += dx / distance * strength * distance
-      forceA.y += dy / distance * strength * distance
-      forceB.x -= dx / distance * strength * distance
-      forceB.y -= dy / distance * strength * distance
+      forceA.x += dx / distance * strength
+      forceA.y += dy / distance * strength
+      forceB.x -= dx / distance * strength
+      forceB.y -= dy / distance * strength
     })
     graph.nodes.forEach((node) => {
       const point = points.get(node.id)!
@@ -80,6 +81,36 @@ function layoutGraph(graph: GraphView, width: number, height: number) {
       point.x = Math.max(padding, Math.min(width - padding, point.x + force.x + (width / 2 - point.x) * 0.0008))
       point.y = Math.max(padding, Math.min(height - padding, point.y + force.y + (height / 2 - point.y) * 0.0008))
     })
+  }
+
+  // Keep every node visually distinct, including coincident world observations.
+  // This pass is deterministic so live updates do not introduce random jitter.
+  const minimumSeparation = large ? spacious ? 62 : 58 : 42
+  for (let iteration = 0; iteration < 60; iteration++) {
+    for (let a = 0; a < graph.nodes.length; a++) {
+      for (let b = a + 1; b < graph.nodes.length; b++) {
+        const first = points.get(graph.nodes[a].id)!
+        const second = points.get(graph.nodes[b].id)!
+        let dx = second.x - first.x
+        let dy = second.y - first.y
+        let distance = Math.hypot(dx, dy)
+        if (distance < 0.01) {
+          const angle = (a * 31 + b * 17 + 1) * 2.399963
+          dx = Math.cos(angle)
+          dy = Math.sin(angle)
+          distance = 1
+        }
+        if (distance < minimumSeparation) {
+          const shift = (minimumSeparation - distance) / distance * 0.52
+          const shiftX = dx * shift
+          const shiftY = dy * shift
+          first.x -= shiftX
+          first.y -= shiftY
+          second.x += shiftX
+          second.y += shiftY
+        }
+      }
+    }
   }
 
   // Recenter the relaxed layout as a whole so long inter-cluster edges cannot
@@ -107,13 +138,26 @@ function layoutGraph(graph: GraphView, width: number, height: number) {
 
 export function GraphPanel({ graph, large = false }: { graph: GraphView; large?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const width = large ? 1000 : 560
-  const height = large ? 370 : 250
-  const points = useMemo(() => layoutGraph(graph, width, height), [graph, width, height])
+  const [availableWidth, setAvailableWidth] = useState(0)
+  const panelRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const observer = new ResizeObserver(([entry]) => {
+      setAvailableWidth(Math.round(entry.contentRect.width))
+    })
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [])
+
+  const width = large && availableWidth >= 320 ? availableWidth : large ? 1000 : 560
+  const height = large ? width < 600 ? 600 : 430 : 250
+  const points = useMemo(() => layoutGraph(graph, width, height, large), [graph, width, height, large])
   const selected = graph.nodes.find((node) => node.id === selectedId)
 
   return (
-    <article className={`graph-panel ${large ? 'graph-panel-large' : ''}`}>
+    <article ref={panelRef} className={`graph-panel ${large ? 'graph-panel-large' : ''}`}>
       <header className="graph-header">
         <div>
           <span className="graph-index">{graph.id === 'merged' ? 'FUSION' : graph.id.replace('robot-', 'LOCAL / 0')}</span>
@@ -163,6 +207,7 @@ export function GraphPanel({ graph, large = false }: { graph: GraphView; large?:
             const color = NODE_COLORS[node.kind]
             const isSelected = selectedId === node.id
             const radius = node.kind === 'ROBOT' ? 10 : large ? 8 : 7
+            const sourceCount = new Set(node.sources).size
             return (
               <g
                 key={node.id}
@@ -184,17 +229,18 @@ export function GraphPanel({ graph, large = false }: { graph: GraphView; large?:
                   r={radius + 3}
                   fill="#050100"
                   stroke={color}
-                  strokeOpacity={node.sources.length > 1 ? 0.75 : 0.25}
-                  strokeWidth={node.sources.length > 1 ? 2 : 1}
+                  strokeOpacity={sourceCount > 1 ? 0.75 : 0.25}
+                  strokeWidth={sourceCount > 1 ? 2 : 1}
                 />
                 <circle r={radius} fill={color} fillOpacity={isSelected ? 1 : 0.82} />
                 <circle cx={-radius * 0.28} cy={-radius * 0.28} r={radius * 0.22} fill="#fff" fillOpacity=".45" />
-                {(node.kind === 'ROBOT' || isSelected || (large && node.sources.length > 1)) && (
+                {(node.kind === 'ROBOT' || isSelected || large) && (
                   <text y={radius + 17} textAnchor="middle" fill={isSelected ? '#E9E7E2' : '#CBC6B9'}>
-                    {node.label}{large && node.sources.length > 1 ? ` ×${node.sources.length}` : ''}
+                    {node.label}{large && sourceCount > 1 ? ` ×${sourceCount}` : ''}
                   </text>
                 )}
                 <title>{node.label} · {node.detail}</title>
+                <circle r={22} fill="transparent" />
               </g>
             )
           })}
@@ -205,7 +251,7 @@ export function GraphPanel({ graph, large = false }: { graph: GraphView; large?:
           <>
             <span className="selected-kind" style={{ color: NODE_COLORS[selected.kind] }}>{selected.label}</span>
             <span>{selected.detail}</span>
-            <span className="source-list">źródła: {selected.sources.map((id) => `R${id + 1}`).join(' · ')}</span>
+            <span className="source-list">źródła: {[...new Set(selected.sources)].map((id) => `R${id + 1}`).join(' · ')}</span>
           </>
         ) : (
           <span>Wybierz węzeł, aby zobaczyć dowody i źródła obserwacji.</span>
