@@ -208,7 +208,7 @@ button:disabled, select:disabled { opacity: .45; cursor: wait; }
 .robot-main span { color: #8f887e; font-size: 10px; }
 .robot-reading { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; color: #aaa396; font: 400 8px/1 var(--mono); }
 .battery-track { position: absolute; left: 18px; right: 0; bottom: 7px; height: 1px; background: rgba(203, 198, 185, .08); }
-.battery-track i { display: block; width: 100%; height: 1px; opacity: .45; transition: width .8s ease; }
+.battery-track i { display: block; height: 1px; opacity: .45; transition: width .8s ease; }
 .event-log { padding-top: 13px; }
 .event-log p { margin: 8px 0 0; color: #8f887e; font-size: 9px; line-height: 1.45; }
 .event-log p:first-of-type { color: #c7c0b3; }
