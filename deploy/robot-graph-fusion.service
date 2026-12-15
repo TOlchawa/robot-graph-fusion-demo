@@ -1,0 +1,21 @@
+[Unit]
+Description=Robot Graph Fusion Demo
+After=network.target
+
+[Service]
+Type=simple
+User=robotfusion
+Group=robotfusion
+WorkingDirectory=/opt/robot-graph-fusion
+Environment=PORT=8085
+ExecStart=/usr/bin/java -jar /opt/robot-graph-fusion/app.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

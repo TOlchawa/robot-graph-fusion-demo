@@ -1,0 +1,14 @@
+{
+  "name": "Robot Graph Fusion",
+  "short_name": "Graph Fusion",
+  "description": "Ewolucyjne scalanie lokalnych map robotów.",
+  "theme_color": "#050100",
+  "background_color": "#050100",
+  "display": "standalone",
+  "start_url": "/robot-graph-fusion/",
+  "scope": "/robot-graph-fusion/",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
