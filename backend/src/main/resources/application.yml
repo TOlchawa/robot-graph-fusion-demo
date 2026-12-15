@@ -1,0 +1,14 @@
+server:
+  port: ${PORT:8085}
+  servlet:
+    context-path: /robot-graph-fusion
+  compression:
+    enabled: true
+spring:
+  application:
+    name: robot-graph-fusion-demo
+  jackson:
+    default-property-inclusion: non_null
+logging:
+  level:
+    com.memoritta.graphfusion: INFO
