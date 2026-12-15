@@ -4,6 +4,11 @@ server:
     context-path: /robot-graph-fusion
   compression:
     enabled: true
+demo:
+  # One world update and evolutionary fusion per 3 seconds by default.
+  # Increasing DEMO_CYCLE_DELAY_MS further reduces server CPU and WebSocket traffic.
+  cycle-delay-ms: ${DEMO_CYCLE_DELAY_MS:3000}
+  initial-delay-ms: 1500
 spring:
   application:
     name: robot-graph-fusion-demo

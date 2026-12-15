@@ -62,7 +62,9 @@ public class DemoService {
         runCycle(false);
     }
 
-    @Scheduled(fixedDelay = 1250, initialDelay = 1500)
+    @Scheduled(
+            fixedDelayString = "${demo.cycle-delay-ms:3000}",
+            initialDelayString = "${demo.initial-delay-ms:1500}")
     public void scheduledCycle() {
         if (running) {
             runCycle(true);

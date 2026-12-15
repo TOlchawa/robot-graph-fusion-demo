@@ -1,6 +1,6 @@
 # Robot Graph Fusion Demo
 
-Ilustracyjna aplikacja pokazująca praktyczne użycie biblioteki [`evolutionary-graph-merge`](https://github.com/TOlchawa/evolutionary-graph-merge). Dwa do czterech robotów poruszają się po uproszczonym, dynamicznym świecie, budują lokalne grafy otoczenia i przesyłają je do centrali. Centrala w każdym cyklu ulepsza poprzedni plan scalenia i publikuje aktualny najlepszy wynik.
+ilustracyjna aplikacja pokazująca praktyczne użycie biblioteki [`evolutionary-graph-merge`](https://github.com/TOlchawa/evolutionary-graph-merge). Dwa do czterech robotów poruszają się po uproszczonym, dynamicznym świecie, budują lokalne grafy otoczenia i przesyłają je do centrali. Centrala w każdym cyklu ulepsza poprzedni plan scalenia i publikuje aktualny najlepszy wynik.
 
 ## Co demonstruje aplikacja
 
@@ -53,6 +53,12 @@ java -jar backend/target/robot-graph-fusion-demo-1.0.0.jar
 ```
 
 Otwórz `http://localhost:8085/robot-graph-fusion/`. Zbudowany frontend jest kopiowany do `classpath:/static/`, więc jeden JAR obsługuje interfejs, REST i WebSocket.
+
+Domyślnie centrala wykonuje jeden cykl ruchu i scalania co 3 sekundy. Można dodatkowo ograniczyć obciążenie serwera, zwiększając odstęp bez zmiany kodu:
+
+```bash
+DEMO_CYCLE_DELAY_MS=5000 java -jar backend/target/robot-graph-fusion-demo-1.0.0.jar
+```
 
 ### Kontrola jakości
 
