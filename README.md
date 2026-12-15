@@ -16,6 +16,54 @@ ilustracyjna aplikacja pokazująca praktyczne użycie biblioteki [`evolutionary-
 
 Symulacja jest celowo uproszczona. Stabilne lokalne identyfikatory obserwacji służą wyłącznie zachowaniu ciągłości planu po zmianie pozycji lub sąsiedztwa; funkcje podobieństwa ich nie odczytują. Fitness obliczony dla różnych migawek grafów nie jest ogólnie porównywalny — monotoniczność dotyczy ponownego ulepszania przy niezmienionych danych wejściowych.
 
+## Kolejna implementacja: niepełne obserwacje i niejednoznaczna tożsamość
+
+**Status: planowane rozszerzenie — opis dokumentacyjny, bez implementacji w bieżącej wersji.**
+
+Celem jest dodanie do symulacji sytuacji, w których roboty obserwują te same obiekty i relacje z różnych miejsc, z różną dokładnością oraz z dostępem tylko do części informacji. Centrala nie będzie wtedy otrzymywać jednoznacznej odpowiedzi, czy dwa wierzchołki lub dwie krawędzie są identyczne. Będzie musiała rozważać konkurencyjne hipotezy scalenia na podstawie dostępnych dowodów.
+
+### Perspektywiczne obserwacje wierzchołków
+
+- Każdy robot będzie generować obserwację zależną od swojego położenia, orientacji, odległości od obiektu, zakresu sensora i jakości pomiaru.
+- Ta sama rzeczywista encja może zostać zapisana przez jednego robota z pełną etykietą, a przez drugiego z fragmentem etykiety, samą kategorią albo bez etykiety.
+- Różne perspektywy mogą też dawać różne przybliżenia położenia, sektoru i sąsiedztwa. Różnica pomiaru nie może być automatycznie traktowana jako dowód, że obiekty są różne.
+- Jakość lub pewność pojedynczej obserwacji będzie osobną informacją wejściową. Nie jest ona sama w sobie prawdopodobieństwem tożsamości dwóch wierzchołków.
+- Globalny identyfikator encji nadal nie będzie dostępny funkcji podobieństwa ani centrali jako dowód dopasowania.
+
+Przykład: pierwszy robot widzi obiekt kategorii `BEACON` z niepełną etykietą i przybliżonym sektorem, a drugi widzi sygnalizator z pełną etykietą oraz zgodnym sąsiedztwem. Zgodność kategorii, części etykiety, położenia i sąsiedztwa może dawać podobieństwo większe od zera i mniejsze od jeden, ale sam fragment etykiety nie może wymuszać scalenia.
+
+### Niepełne obserwacje krawędzi i relacji
+
+- Robot może wykryć samo istnienie połączenia między wierzchołkami, bez rozpoznania jego rodzaju.
+- Inny robot może rozpoznać relację ogólną, a kolejny relację szczegółową, na przykład obserwację, interakcję, bliskość albo wymianę mapy.
+- Obserwacje mogą różnić się także pewnością co do końców relacji. Podobieństwo krawędzi powinno uwzględniać zgodność rodzaju relacji oraz podobieństwo obu końców, a nie wyłącznie etykietę krawędzi.
+- Relacja szczegółowa i nieokreślona mogą być zgodne, ale nie są automatycznie identyczne. Taka para powinna otrzymywać wynik pośredni zależny od pozostałych dowodów.
+- Wykrycie relacji przez jednego robota i brak jej wykrycia przez drugiego nie mogą być same w sobie traktowane jako sprzeczność, jeśli drugi robot nie miał odpowiedniej widoczności.
+
+### Reguły podobieństwa i scalania
+
+- `0` będzie nadal oznaczać rzeczywistą sprzeczność dowodów, a `1` w pełni potwierdzoną tożsamość.
+- `0 < podobieństwo < 1` będzie opisywać częściową zgodność obserwacji i hipotezę tożsamości wymagającą porównania z innymi możliwymi dopasowaniami.
+- `-1` lub `null` będzie oznaczać brak informacji. Nieznana etykieta, typ relacji albo sąsiedztwo nie mogą być interpretowane jako `0` ani jako dowód zgodności.
+- Algorytm ewolucyjny powinien porównywać alternatywne grupowania: pozostawienie obserwacji osobno, scalenie ich lub wybór innego kandydata o podobnych cechach.
+- Wspólny fragment etykiety albo zgodność ogólnego typu nie mogą powodować automatycznego łańcuchowego scalenia wszystkich podobnych obiektów.
+- Graf wynikowy nadal będzie reprezentować wszystkie bieżące obserwacje wejściowe. Niepewność nie może powodować usuwania obserwacji z wyniku.
+- Dla niezmienionych danych wejściowych kolejny cykl nadal ma wychodzić od poprzedniego planu i zastępować go wyłącznie planem o lepszym fitness.
+
+### Prezentacja w interfejsie
+
+Planowane rozszerzenie powinno pokazywać, dlaczego węzły lub krawędzie zostały scalone: warianty etykiet, jakość obserwacji, źródła robotów, zgodne i sprzeczne dowody oraz poziom rozpoznania relacji. Interfejs powinien wyraźnie odróżniać brak danych od dowodu różności oraz podobieństwo pary od jakości pojedynczej obserwacji.
+
+### Kryteria akceptacji przyszłej implementacji
+
+- Ta sama encja obserwowana z dwóch perspektyw z różnymi częściami etykiety może uzyskać podobieństwo pośrednie i zostać scalona po uwzględnieniu dodatkowych dowodów.
+- Dwa różne obiekty o takim samym fragmencie etykiety nie są automatycznie uznawane za identyczne.
+- Relacja nieokreślona i relacja szczegółowa mogą być zgodne, a wynik zależy również od podobieństwa ich końców.
+- Brak zaobserwowania krawędzi przez robota bez widoczności nie jest traktowany jako dowód jej nieistnienia.
+- Dane `-1` lub `null` pozostają nieznane i nie wzmacniają ani nie osłabiają dopasowania.
+- Testy obejmują zmieniające się położenia i jakość obserwacji, zmienną liczbę robotów, małe grafy oraz powtarzalne ziarna losowe.
+- Żadna funkcja podobieństwa ani reguła centrali nie korzysta z globalnych identyfikatorów obiektów świata.
+
 ## Technologie
 
 - Java 21, Spring Boot 3.4, Maven;
