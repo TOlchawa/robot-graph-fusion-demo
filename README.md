@@ -31,7 +31,7 @@ Wymagania: JDK 21, Maven 3.9+, Node.js 22+.
 ### Tryb deweloperski
 
 ```bash
-npm ci
+npm install
 cd backend && mvn spring-boot:run
 ```
 
@@ -46,7 +46,7 @@ Otwórz `http://localhost:3000/robot-graph-fusion/`. Vite przekazuje API i WebSo
 ### Pakiet produkcyjny
 
 ```bash
-npm ci
+npm install
 npm run build
 mvn -f backend/pom.xml clean package
 java -jar backend/target/robot-graph-fusion-demo-1.0.0.jar
