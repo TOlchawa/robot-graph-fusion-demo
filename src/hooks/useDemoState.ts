@@ -54,8 +54,10 @@ export function useDemoState() {
       }
     }
 
-    void fetchState()
-    connect()
+    const initialTimer = setTimeout(() => {
+      void fetchState()
+      connect()
+    }, 0)
     const fallback = setInterval(() => {
       if (socket?.readyState !== WebSocket.OPEN) void fetchState()
     }, 4000)
@@ -63,6 +65,7 @@ export function useDemoState() {
     return () => {
       disposed = true
       mounted.current = false
+      clearTimeout(initialTimer)
       clearInterval(fallback)
       if (reconnectTimer) clearTimeout(reconnectTimer)
       socket?.close()
