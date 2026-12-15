@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import type { EntityKind, GraphView } from '@/types/demo'
 
 const NODE_COLORS: Record<EntityKind, string> = {
@@ -11,7 +12,7 @@ const NODE_COLORS: Record<EntityKind, string> = {
 
 type Point = { x: number; y: number }
 
-function layoutGraph(graph: GraphView, width: number, height: number, large: boolean) {
+function layoutGraph(graph: GraphView, width: number, height: number, large: boolean, revision: number) {
   const spacious = width > 600
   const padding = large ? spacious ? 72 : 44 : 38
   const points = new Map<string, Point>()
@@ -20,13 +21,15 @@ function layoutGraph(graph: GraphView, width: number, height: number, large: boo
   const maxWorldX = Math.max(...finiteNodes.map((node) => node.x), 1)
   const minWorldY = Math.min(...finiteNodes.map((node) => node.y), 0)
   const maxWorldY = Math.max(...finiteNodes.map((node) => node.y), 1)
+  const layoutPhase = revision * 2.399963
+  const layoutNudge = revision === 0 ? 0 : Math.min(18, Math.min(width, height) * 0.035)
   graph.nodes.forEach((node, index) => {
     const angle = index * 2.399963
     const x = padding + ((node.x - minWorldX) / Math.max(1, maxWorldX - minWorldX)) * (width - padding * 2)
     const y = padding + ((node.y - minWorldY) / Math.max(1, maxWorldY - minWorldY)) * (height - padding * 2)
     points.set(node.id, {
-      x: Number.isFinite(node.x) ? x + (index % 2) * 0.1 : width / 2 + Math.cos(angle) * 50,
-      y: Number.isFinite(node.y) ? y : height / 2 + Math.sin(angle) * 50,
+      x: Number.isFinite(node.x) ? x + (index % 2) * 0.1 + Math.cos(angle + layoutPhase) * layoutNudge : width / 2 + Math.cos(angle + layoutPhase) * 50,
+      y: Number.isFinite(node.y) ? y + Math.sin(angle + layoutPhase) * layoutNudge : height / 2 + Math.sin(angle + layoutPhase) * 50,
     })
   })
 
@@ -139,6 +142,7 @@ function layoutGraph(graph: GraphView, width: number, height: number, large: boo
 export function GraphPanel({ graph, large = false }: { graph: GraphView; large?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [availableWidth, setAvailableWidth] = useState(0)
+  const [layoutRevision, setLayoutRevision] = useState(0)
   const panelRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -153,7 +157,10 @@ export function GraphPanel({ graph, large = false }: { graph: GraphView; large?:
 
   const width = large && availableWidth >= 320 ? availableWidth : large ? 1000 : 560
   const height = large ? width < 600 ? 600 : 430 : 250
-  const points = useMemo(() => layoutGraph(graph, width, height, large), [graph, width, height, large])
+  const points = useMemo(
+    () => layoutGraph(graph, width, height, large, layoutRevision),
+    [graph, width, height, large, layoutRevision],
+  )
   const selected = graph.nodes.find((node) => node.id === selectedId)
 
   return (
@@ -163,9 +170,20 @@ export function GraphPanel({ graph, large = false }: { graph: GraphView; large?:
           <span className="graph-index">{graph.id === 'merged' ? 'FUSION' : graph.id.replace('robot-', 'LOCAL / 0')}</span>
           <h3>{graph.title}</h3>
         </div>
-        <div className="graph-counts">
-          <span>{graph.nodes.length} węzłów</span>
-          <span>{graph.edges.length} relacji</span>
+        <div className="graph-header-actions">
+          <div className="graph-counts">
+            <span>{graph.nodes.length} węzłów</span>
+            <span>{graph.edges.length} relacji</span>
+          </div>
+          <button
+            type="button"
+            className="graph-layout-refresh"
+            title="Przeładuj układ grafu"
+            aria-label={`Przeładuj układ grafu: ${graph.title}`}
+            onClick={() => setLayoutRevision((revision) => revision + 1)}
+          >
+            <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
+          </button>
         </div>
       </header>
       <svg
